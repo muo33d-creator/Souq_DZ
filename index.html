@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087e63">
+<title>سوق ديز | SouqDZ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f6;font-family:Arial,sans-serif;color:#202b29}
+header{background:#087e63;color:white;padding:22px 17px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:27px}
+header p{margin:9px 0 0}
+.container{padding:16px;max-width:750px;margin:auto}
+.search{width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;font-size:16px}
+.categories{display:flex;gap:9px;overflow:auto;margin:17px 0}
+.cat{white-space:nowrap;border:0;background:white;padding:12px 17px;border-radius:22px}
+.cat.active{background:#087e63;color:white}
+h2{font-size:20px}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.product{background:white;border-radius:14px;padding:12px;box-shadow:0 2px 9px #0000000b}
+.product img{width:100%;height:130px;object-fit:contain;background:#f4f4f4;border-radius:10px}
+.product h3{font-size:15px}
+.price{color:#087e63;font-weight:bold}
+button{cursor:pointer}
+.add{width:100%;background:#087e63;color:white;border:0;padding:11px;border-radius:9px}
+.panel{background:white;padding:16px;border-radius:14px;margin-top:20px}
+input,textarea,select{font:inherit}
+.admin input,.admin select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:9px}
+.admin button{background:#087e63;color:white;border:0;padding:12px;border-radius:9px;width:100%;margin-top:8px}
+.cart-item{padding:9px;border-bottom:1px solid #eee}
+footer{text-align:center;color:#777;padding:25px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>🛍️ سوق ديز</h1>
+<p>SouqDZ - سوق الجزائر يجمع جميع التجار</p>
+</header>
+<main class="container">
+<input class="search" id="search" placeholder="🔍 ابحث عن منتج..." oninput="render()">
+<div class="categories">
+<button class="cat active" onclick="category('الكل',this)">الكل</button>
+<button class="cat" onclick="category('منزلية',this)">منزلية</button>
+<button class="cat" onclick="category('نسائية',this)">نسائية</button>
+<button class="cat" onclick="category('رجالية',this)">رجالية</button>
+<button class="cat" onclick="category('إكسسوارات',this)">إكسسوارات</button>
+</div>
+<h2>✨ أحدث المنتجات</h2>
+<div class="products" id="products"></div>
+
+<section class="panel">
+<h2>🛒 سلة المشتريات</h2>
+<div id="cart">السلة فارغة حالياً</div>
+<p id="total">المجموع: 0 دج</p>
+<button class="add" onclick="order()">تأكيد الطلب - الدفع عند الاستلام</button>
+</section>
+
+<section class="panel admin">
+<h2>🔐 إدارة المنتجات</h2>
+<p>أضف منتجات متجرك من هنا.</p>
+<input id="name" placeholder="اسم المنتج">
+<input id="price" type="number" placeholder="السعر بالدينار">
+<select id="cat">
+<option>منزلية</option>
+<option>نسائية</option>
+<option>رجالية</option>
+<option>إكسسوارات</option>
+</select>
+<input id="photo" placeholder="رابط صورة المنتج (اختياري)">
+<button onclick="addProduct()">إضافة المنتج</button>
+</section>
+<footer>SouqDZ © 2026 - سوق الجزائر</footer>
+</main>
+<script>
+let products=JSON.parse(localStorage.getItem('sd_products')||'[]');
+let cart=[];
+let selected='الكل';
+
+function save(){
+ localStorage.setItem('sd_products',JSON.stringify(products));
+}
+function category(c,b){
+ selected=c;
+ document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');
+ render();
+}
+function render(){
+ let q=document.getElementById('search').value.toLowerCase();
+ let list=products.filter(p=>
+ (selected==='الكل'||p.cat===selected)&&p.name.toLowerCase().includes(q)
+ );
+ document.getElementById('products').innerHTML=list.length?
+ list.map(p=>`<div class="product">
+ <img src="${p.photo||'https://placehold.co/300x200?text=SouqDZ'}">
+ <h3>${escapeHTML(p.name)}</h3>
+ <p>${p.cat}</p>
+ <p class="price">${p.price} دج</p>
+ <button class="add" onclick="addCart(${p.id})">أضف إلى السلة</button>
+ </div>`).join(''):'<p>لا توجد منتجات حالياً. ترقبوا المنتجات الجديدة!</p>';
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function addProduct(){
+ let name=document.getElementById('name').value.trim();
+ let price=Number(document.getElementById('price').value);
+ let cat=document.getElementById('cat').value;
+ let photo=document.getElementById('photo').value.trim();
+ if(!name||price<=0){alert('أدخل اسم المنتج وسعراً صحيحاً');return}
+ products.push({id:Date.now(),name,price,cat,photo});
+ save();render();
+ document.getElementById('name').value='';
+ document.getElementById('price').value='';
+ document.getElementById('photo').value='';
+ alert('تمت إضافة المنتج');
+}
+function addCart(id){
+ let p=products.find(x=>x.id===id);
+ cart.push(p);renderCart();
+}
+function renderCart(){
+ document.getElementById('cart').innerHTML=cart.length?
+ cart.map((p,i)=>`<div class="cart-item">${escapeHTML(p.name)} - ${p.price} دج <button onclick="cart.splice(${i},1);renderCart()">حذف</button></div>`).join(''):'السلة فارغة حالياً';
+ document.getElementById('total').innerText='المجموع: '+cart.reduce((s,p)=>s+p.price,0)+' دج';
+}
+function order(){
+ if(!cart.length){alert('السلة فارغة');return}
+ let msg='طلب جديد من سوق ديز%0A'+cart.map(p=>p.name+' - '+p.price+' دج').join('%0A')+'%0Aالمجموع: '+cart.reduce((s,p)=>s+p.price,0)+' دج';
+ window.open('https://wa.me/213796619158?text='+msg,'_blank');
+}
+render();
+</script>
+</body>
+</html>
